@@ -23,6 +23,8 @@ def create_app(config_name="development"):
     db.init_app(app)
     migrate.init_app(app, db)
 
+    from . import models  # noqa: F401
+
     # Register blueprints inside the factory, not at import time.
     from .main import main_bp
     app.register_blueprint(main_bp)

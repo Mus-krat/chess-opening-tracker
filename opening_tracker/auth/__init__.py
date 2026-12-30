@@ -1,3 +1,10 @@
+"""Authentication blueprint.
+
+Security note: user passwords are never stored in plaintext. Registration
+stores them with Werkzeug generate_password_hash (scrypt), and any future
+login or verification must use check_password_hash only; the scrypt hash is
+one-way and is never reversed or compared directly.
+"""
 from flask import Blueprint, jsonify, request
 from werkzeug.security import generate_password_hash
 

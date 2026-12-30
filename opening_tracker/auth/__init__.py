@@ -5,8 +5,11 @@ stores them with Werkzeug generate_password_hash (scrypt), and any future
 login or verification must use check_password_hash only; the scrypt hash is
 one-way and is never reversed or compared directly.
 """
-from flask import Blueprint, jsonify, request
-from werkzeug.security import generate_password_hash
+from datetime import datetime, timedelta, timezone
+
+import jwt
+from flask import Blueprint, current_app, jsonify, request
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from ..extensions import db
 from ..models import User
@@ -78,3 +81,31 @@ def register():
         ),
         201,
     )
+
+
+@auth_bp.post("/login")
+def login():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return _error("UNAUTHORIZED", "Invalid email or password.", 401)
+
+    email = data.get("email")
+    password = data.get("password")
+    if not isinstance(email, str) or not isinstance(password, str):
+        return _error("UNAUTHORIZED", "Invalid email or password.", 401)
+
+    email = email.strip().lower()
+    user = User.query.filter_by(email=email).first()
+    if user is None or not check_password_hash(user.password_hash, password):
+        return _error("UNAUTHORIZED", "Invalid email or password.", 401)
+
+    now = datetime.now(timezone.utc)
+    lifetime_minutes = current_app.config["JWT_ACCESS_LIFETIME_MINUTES"]
+    payload = {
+        "sub": str(user.id),
+        "role": "user",
+        "iat": now,
+        "exp": now + timedelta(minutes=lifetime_minutes),
+    }
+    token = jwt.encode(payload, current_app.config["JWT_SECRET"], algorithm="HS256")
+    return jsonify({"access_token": token}), 200

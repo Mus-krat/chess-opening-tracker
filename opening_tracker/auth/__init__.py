@@ -8,11 +8,12 @@ one-way and is never reversed or compared directly.
 from datetime import datetime, timedelta, timezone
 
 import jwt
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, current_app, g, jsonify, request
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from ..extensions import db
 from ..models import User
+from .decorators import token_required
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/auth")
 
@@ -109,3 +110,19 @@ def login():
     }
     token = jwt.encode(payload, current_app.config["JWT_SECRET"], algorithm="HS256")
     return jsonify({"access_token": token}), 200
+
+
+@auth_bp.get("/me")
+@token_required
+def me():
+    user = g.current_user
+    return (
+        jsonify(
+            {
+                "id": user.id,
+                "email": user.email,
+                "created_at": user.created_at.isoformat(),
+            }
+        ),
+        200,
+    )

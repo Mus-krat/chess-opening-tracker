@@ -126,3 +126,50 @@ def me():
         ),
         200,
     )
+
+
+@auth_bp.patch("/me")
+@token_required
+def update_me():
+    user = g.current_user
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not ({"email"} & data.keys()):
+        return _error(
+            "BAD_REQUEST",
+            "Nothing to update.",
+            400,
+            {"body": ["Provide at least one updatable field: email."]},
+        )
+
+    errors = {}
+    new_email = None
+    email = data["email"]
+    if not isinstance(email, str):
+        errors["email"] = ["Must be a string."]
+    else:
+        email = email.strip().lower()
+        if not 1 <= len(email) <= EMAIL_MAX:
+            errors["email"] = [f"Must be between 1 and {EMAIL_MAX} characters."]
+        else:
+            new_email = email
+
+    if errors:
+        return _error("BAD_REQUEST", "Invalid request data.", 400, errors)
+
+    if new_email != user.email:
+        existing = User.query.filter_by(email=new_email).first()
+        if existing is not None and existing.id != user.id:
+            return _error("CONFLICT", "Email is already registered.", 409)
+        user.email = new_email
+        db.session.commit()
+
+    return (
+        jsonify(
+            {
+                "id": user.id,
+                "email": user.email,
+                "created_at": user.created_at.isoformat(),
+            }
+        ),
+        200,
+    )

@@ -17,6 +17,7 @@ class BaseConfig:
 
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     JWT_SECRET = os.environ.get("JWT_SECRET")
+    JWT_ACCESS_LIFETIME_MINUTES = 60
 
 
 class DevelopmentConfig(BaseConfig):

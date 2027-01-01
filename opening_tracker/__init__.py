@@ -23,8 +23,20 @@ def create_app(config_name="development"):
     db.init_app(app)
     migrate.init_app(app, db)
 
+    from . import models  # noqa: F401
+
     # Register blueprints inside the factory, not at import time.
     from .main import main_bp
     app.register_blueprint(main_bp)
+
+    from .auth import auth_bp
+    app.register_blueprint(auth_bp)
+
+    from .admin import admin_bp
+    app.register_blueprint(admin_bp)
+
+    # Register custom CLI commands (e.g. promote-admin).
+    from .commands import register_commands
+    register_commands(app)
 
     return app

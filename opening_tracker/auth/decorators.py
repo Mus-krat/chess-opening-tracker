@@ -29,6 +29,11 @@ def token_required(view):
                 current_app.config["JWT_SECRET"],
                 algorithms=["HS256"],
             )
+        except jwt.ExpiredSignatureError:
+            return (
+                jsonify({"code": "TOKEN_EXPIRED", "message": "Token has expired."}),
+                401,
+            )
         except jwt.PyJWTError:
             return _unauthorized()
 
